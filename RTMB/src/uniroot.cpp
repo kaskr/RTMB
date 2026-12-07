@@ -151,7 +151,8 @@ struct RootOp : TMBad::global::DynamicOperator< -1 , -1 > {
     double fb = (*f)(at)[0];
     void* info = NULL;
     feval F = {*f};
-    args.y(0) = R_zeroin2(a,b,fa,fb,F,info,&tol,&maxiter);
+    double Tol = tol; int Maxiter = maxiter; // Pass copies!
+    args.y(0) = R_zeroin2(a,b,fa,fb,F,info,&Tol,&Maxiter);
   }
   template<class Type> void reverse(TMBad::ReverseArgs<Type> &args) {
     size_t n = input_size();
@@ -171,6 +172,10 @@ struct RootOp : TMBad::global::DynamicOperator< -1 , -1 > {
   static const bool have_custom_identifier = true;
   void* custom_identifier() { return &(*f); }
   const char* op_name() { return "RootOp"; }
+  void print(TMBad::global::print_config cfg) {
+    Rcout << cfg.prefix;
+    (*f).print(cfg);
+  }
 };
 
 
