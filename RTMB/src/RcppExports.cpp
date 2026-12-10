@@ -551,19 +551,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// distr_dsn
-ADrep distr_dsn(ADrep x, ADrep alpha, bool give_log);
-RcppExport SEXP _RTMB_distr_dsn(SEXP xSEXP, SEXP alphaSEXP, SEXP give_logSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< ADrep >::type x(xSEXP);
-    Rcpp::traits::input_parameter< ADrep >::type alpha(alphaSEXP);
-    Rcpp::traits::input_parameter< bool >::type give_log(give_logSEXP);
-    rcpp_result_gen = Rcpp::wrap(distr_dsn(x, alpha, give_log));
-    return rcpp_result_gen;
-END_RCPP
-}
 // distr_dt
 ADrep distr_dt(ADrep x, ADrep df, bool give_log);
 RcppExport SEXP _RTMB_distr_dt(SEXP xSEXP, SEXP dfSEXP, SEXP give_logSEXP) {
@@ -574,22 +561,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< ADrep >::type df(dfSEXP);
     Rcpp::traits::input_parameter< bool >::type give_log(give_logSEXP);
     rcpp_result_gen = Rcpp::wrap(distr_dt(x, df, give_log));
-    return rcpp_result_gen;
-END_RCPP
-}
-// distr_dSHASHo
-ADrep distr_dSHASHo(ADrep x, ADrep mu, ADrep sigma, ADrep nu, ADrep tau, bool give_log);
-RcppExport SEXP _RTMB_distr_dSHASHo(SEXP xSEXP, SEXP muSEXP, SEXP sigmaSEXP, SEXP nuSEXP, SEXP tauSEXP, SEXP give_logSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< ADrep >::type x(xSEXP);
-    Rcpp::traits::input_parameter< ADrep >::type mu(muSEXP);
-    Rcpp::traits::input_parameter< ADrep >::type sigma(sigmaSEXP);
-    Rcpp::traits::input_parameter< ADrep >::type nu(nuSEXP);
-    Rcpp::traits::input_parameter< ADrep >::type tau(tauSEXP);
-    Rcpp::traits::input_parameter< bool >::type give_log(give_logSEXP);
-    rcpp_result_gen = Rcpp::wrap(distr_dSHASHo(x, mu, sigma, nu, tau, give_log));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1440,9 +1411,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_distr_dbeta", (DL_FUNC) &_RTMB_distr_dbeta, 4},
     {"_RTMB_distr_df", (DL_FUNC) &_RTMB_distr_df, 4},
     {"_RTMB_distr_dlogis", (DL_FUNC) &_RTMB_distr_dlogis, 4},
-    {"_RTMB_distr_dsn", (DL_FUNC) &_RTMB_distr_dsn, 3},
     {"_RTMB_distr_dt", (DL_FUNC) &_RTMB_distr_dt, 3},
-    {"_RTMB_distr_dSHASHo", (DL_FUNC) &_RTMB_distr_dSHASHo, 6},
     {"_RTMB_distr_dtweedie", (DL_FUNC) &_RTMB_distr_dtweedie, 5},
     {"_RTMB_distr_dnbinom", (DL_FUNC) &_RTMB_distr_dnbinom, 4},
     {"_RTMB_distr_dnbinom_robust", (DL_FUNC) &_RTMB_distr_dnbinom_robust, 4},

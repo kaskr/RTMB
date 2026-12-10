@@ -185,16 +185,8 @@ distr_dlogis <- function(x, location, scale, give_log) {
     .Call(`_RTMB_distr_dlogis`, x, location, scale, give_log)
 }
 
-distr_dsn <- function(x, alpha, give_log) {
-    .Call(`_RTMB_distr_dsn`, x, alpha, give_log)
-}
-
 distr_dt <- function(x, df, give_log) {
     .Call(`_RTMB_distr_dt`, x, df, give_log)
-}
-
-distr_dSHASHo <- function(x, mu, sigma, nu, tau, give_log) {
-    .Call(`_RTMB_distr_dSHASHo`, x, mu, sigma, nu, tau, give_log)
 }
 
 distr_dtweedie <- function(x, mu, phi, p, give_log) {

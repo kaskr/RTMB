@@ -74,8 +74,6 @@
 \alias{lbeta,ad,ad-method}
 \alias{lbeta,num,num-method}
 \alias{dbinom_robust}
-\alias{dsn}
-\alias{dSHASHo}
 \alias{dtweedie}
 \alias{dnbinom_robust}
 \alias{dnbinom2}
@@ -264,10 +262,6 @@
 
 dbinom_robust(x, size, logit_p, log = FALSE)
 
-dsn(x, alpha, log = FALSE)
-
-dSHASHo(x, mu, sigma, nu, tau, log = FALSE)
-
 dtweedie(x, mu, phi, p, log = FALSE)
 
 dnbinom_robust(x, log_mu, log_var_minus_mu, log = FALSE)
@@ -403,13 +397,7 @@ dflat(x, log = FALSE)
 
 \item{logit_p}{parameter}
 
-\item{alpha}{parameter}
-
 \item{mu}{parameter}
-
-\item{sigma}{parameter}
-
-\item{tau}{parameter}
 
 \item{phi}{parameter}
 
@@ -436,6 +424,12 @@ dflat(x, log = FALSE)
 \item{log.p}{logical; if TRUE, probabilities p are given as log(p).}
 
 \item{y}{See \link[base]{atan2}}
+
+\item{alpha}{parameter}
+
+\item{sigma}{parameter}
+
+\item{tau}{parameter}
 }
 \value{
 In autodiff contexts an object of class \code{"advector"} is returned; otherwise a standard numeric vector.
@@ -682,10 +676,6 @@ which documentation should be looked up online.
 \item \code{lbeta(a = num, b = num)}: Default method
 
 \item \code{dbinom_robust()}: AD implementation
-
-\item \code{dsn()}: AD implementation
-
-\item \code{dSHASHo()}: AD implementation
 
 \item \code{dtweedie()}: AD implementation
 
