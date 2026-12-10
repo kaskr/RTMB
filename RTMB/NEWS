@@ -1,4 +1,23 @@
 ------------------------------------------------------------------------
+RTMB 3.0 (2026-12-11)
+------------------------------------------------------------------------
+
+o Add missing simulators for densities:
+  dbinom_robust(), dnbinom_robust(), dnbinom2(), dlgamma().
+
+o Deprecate densities 'dsn' and 'dSHASHo' that belong in RTMBdist.
+
+o uniroot: Safer dispatch and bugfix.
+
+o Add RTMB reference.
+
+o integrate: wrongly applied convergence acceleration towards a non-singular bound.
+
+o expAv: fix performance bug.
+
+o solve: S4method was missing '...' argument.
+
+------------------------------------------------------------------------
 RTMB 2.0 (2026-09-17)
 ------------------------------------------------------------------------
 
