@@ -339,3 +339,21 @@ rgmrf0 <- function(n, Q) {
     u <- Matrix::solve(L, u, system="Pt") ## Multiply Pt %*% u
     as.matrix(u)
 }
+
+## Internal: Not export
+rbinom_robust <- function (n, size, logit_p) {
+  rbinom(n, size, plogis(logit_p))
+}
+rnbinom_robust <- function(n, log_mu, log_var_minus_mu) {
+  ## var = mu + mu^2/size
+  mu <- exp(log_mu)
+  var_minus_mu <- exp(log_var_minus_mu)
+  rnbinom(n, mu=mu, size = mu^2 / (var_minus_mu))
+}
+rnbinom2 <- function(n, mu, var) {
+  ## var = mu + mu^2/size
+  rnbinom(n, mu=mu, size = mu^2 / (var - mu))
+}
+rlgamma <- function(n, shape, scale) {
+  exp(rgamma(n, shape, scale))
+}
