@@ -424,12 +424,6 @@ dflat(x, log = FALSE)
 \item{log.p}{logical; if TRUE, probabilities p are given as log(p).}
 
 \item{y}{See \link[base]{atan2}}
-
-\item{alpha}{parameter}
-
-\item{sigma}{parameter}
-
-\item{tau}{parameter}
 }
 \value{
 In autodiff contexts an object of class \code{"advector"} is returned; otherwise a standard numeric vector.

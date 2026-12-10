@@ -206,13 +206,10 @@ NULL
 ##' @param df1 parameter
 ##' @param df2 parameter
 ##' @param location parameter
-##' @param alpha parameter
 ##' @param df parameter
 ##' @param ncp parameter
 ##' @param mu parameter
-##' @param sigma parameter
 ##' @param nu parameter
-##' @param tau parameter
 ##' @param phi parameter
 ##' @param p parameter
 ##' @param var parameter
