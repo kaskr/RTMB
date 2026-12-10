@@ -112,21 +112,6 @@ if (n == n1) SHALLOW_DUPLICATE_ATTRIB(ans, x);
 return ans;
 }
 // [[Rcpp::export]]
-ADrep distr_dsn ( ADrep x, ADrep alpha, bool give_log )
-{
-int n1=x.size();
-int n2=alpha.size();
-int nmax = std::max({n1, n2});
-int nmin = std::min({n1, n2});
-int n = (nmin == 0 ? 0 : nmax);
-ADrep ans(n);
-const ad* X1 = adptr(x); const ad* X2 = adptr(alpha);
-ad* Y = adptr(ans);
-for (int i=0; i<n; i++) Y[i] = dsn(X1[i % n1], X2[i % n2], give_log);
-if (n == n1) SHALLOW_DUPLICATE_ATTRIB(ans, x);
-return ans;
-}
-// [[Rcpp::export]]
 ADrep distr_dt ( ADrep x, ADrep df, bool give_log )
 {
 int n1=x.size();
@@ -138,24 +123,6 @@ ADrep ans(n);
 const ad* X1 = adptr(x); const ad* X2 = adptr(df);
 ad* Y = adptr(ans);
 for (int i=0; i<n; i++) Y[i] = dt(X1[i % n1], X2[i % n2], give_log);
-if (n == n1) SHALLOW_DUPLICATE_ATTRIB(ans, x);
-return ans;
-}
-// [[Rcpp::export]]
-ADrep distr_dSHASHo ( ADrep x, ADrep mu, ADrep sigma, ADrep nu, ADrep tau, bool give_log )
-{
-int n1=x.size();
-int n2=mu.size();
-int n3=sigma.size();
-int n4=nu.size();
-int n5=tau.size();
-int nmax = std::max({n1, n2, n3, n4, n5});
-int nmin = std::min({n1, n2, n3, n4, n5});
-int n = (nmin == 0 ? 0 : nmax);
-ADrep ans(n);
-const ad* X1 = adptr(x); const ad* X2 = adptr(mu); const ad* X3 = adptr(sigma); const ad* X4 = adptr(nu); const ad* X5 = adptr(tau);
-ad* Y = adptr(ans);
-for (int i=0; i<n; i++) Y[i] = dSHASHo(X1[i % n1], X2[i % n2], X3[i % n3], X4[i % n4], X5[i % n5], give_log);
 if (n == n1) SHALLOW_DUPLICATE_ATTRIB(ans, x);
 return ans;
 }

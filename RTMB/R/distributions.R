@@ -487,18 +487,6 @@ if (inherits(x,"simref")) return (dGenericSim( "dbinom_robust" , x=x, size=size,
 dGenericEval( "dbinom_robust" , x=x, size=size, logit_p=logit_p, log=log )
 }
 ##' @describeIn Distributions AD implementation
-dsn <- function( x, alpha, log=FALSE ) {
-if (inherits(x,"osa")) return (dGenericOSA( "dsn" , x=x, alpha=alpha, log=log ))
-if (inherits(x,"simref")) return (dGenericSim( "dsn" , x=x, alpha=alpha, log=log ))
-dGenericEval( "dsn" , x=x, alpha=alpha, log=log )
-}
-##' @describeIn Distributions AD implementation
-dSHASHo <- function( x, mu, sigma, nu, tau, log=FALSE ) {
-if (inherits(x,"osa")) return (dGenericOSA( "dSHASHo" , x=x, mu=mu, sigma=sigma, nu=nu, tau=tau, log=log ))
-if (inherits(x,"simref")) return (dGenericSim( "dSHASHo" , x=x, mu=mu, sigma=sigma, nu=nu, tau=tau, log=log ))
-dGenericEval( "dSHASHo" , x=x, mu=mu, sigma=sigma, nu=nu, tau=tau, log=log )
-}
-##' @describeIn Distributions AD implementation
 dtweedie <- function( x, mu, phi, p, log=FALSE ) {
 if (inherits(x,"osa")) return (dGenericOSA( "dtweedie" , x=x, mu=mu, phi=phi, p=p, log=log ))
 if (inherits(x,"simref")) return (dGenericSim( "dtweedie" , x=x, mu=mu, phi=phi, p=p, log=log ))
