@@ -1,0 +1,364 @@
+---
+title: "A ridge corrected Laplace approximation"
+author: "Kasper Kristensen"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{A ridge corrected Laplace approximation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE, message=FALSE}
+##library(knitr)
+library(RTMB)
+set.seed(1)
+formals(MakeADFun)$silent <- TRUE
+```
+
+## Introduction
+
+Some non-standard models, using the Laplace approximation, may fail to converge and stop with a nearly infinite gradient. This is a common sympton caused by a singular hessian wrt the random effects. The resulting likelihood profile will appear noisy, with 'spikes' or 'ridges' where the Laplace approximation is highly inaccurate. We propose a corrected Laplace approximation which essentially removes the ridges. A simulation study indicates that this corrected likelihood function is suitable for parameter estimation in some cases that are challenging due to multi modality of the inner likelihood function. The method is easy to enable for models implemented in RTMB.
+
+## Ridge problem
+
+In RTMB the user implements model by specifying the joint negative log likelihood function $f(u, \theta)$ where $u$ is the *random effect vector* and $\theta$ is the *parameter vector*. RTMB then provides the Laplace approximation (LA) automatically:
+
+\[L_{LA}(\theta) \propto |H_{\hat u, \theta}|^{-\frac{1}{2}} \exp(-f(\hat u, \theta))\]
+
+It is well known that the approximation quality is good in the limit where $e^{-f(u)}$ becomes more and more concentrated around its mode, corresponding to an infinite data asymptotics. However, this large sample justification is in general parameter dependent, so we must expect the LA accuracy to vary across parameter space. A severe case of inacuracy happens if there exists a point $\theta_0$ for which the inner Hessian is close to singular: The determinant of the Hessian becomes zero, and $L_{LA}(\theta_0)=\infty$. If one attempts to maximize $L_{LA}$ wrt $\theta$ the result will likely be $\hat \theta = \theta_0$, i.e. the optimization procedure is rewarded by moving into regions where the approximation is most inaccurate! This can happen in real examples, and when it does, the singularity often occupies a whole trajectory in parameter space, rather than just a single point. The LA likelihood function then resembles an infinite altitude mountain ridge. These ridges are effectively barriers in parameter space, causing the optimizer to get stuck.
+
+### A toy example
+
+We can demonstrate the ridge problem on a simple example with one random effect, and four observations:
+
+\[u \sim N(0,1) \:\:\: x_i|u \sim N(u^2, \theta^2)\:\:\:i=1,...,4\]
+
+By construction, this example exibits bi-modality for small $\theta$ and uni-modality for large $\theta$. The critical point $\theta_0$ is exactly where the inner problem changes between uni and bi-modal. In this point the inner Hessian is singular.
+We can explore the example in RTMB using this code:
+
+```{r}
+library(RTMB)
+set.seed(1); x <- 1^2 + rnorm(4) ## u=1
+parms <- list(u=1, theta=1)
+f <- function(parms) {
+    getAll(parms)
+    -dnorm(u, log=TRUE) -
+      sum(dnorm(x,u^2,theta,log=TRUE))
+}
+obj <- MakeADFun(f, parms, random="u", random.start=1)
+plot(Vectorize(obj$fn), .4, 10, log="x",
+     xlab=expression(theta),
+     ylab=expression(-log(LA(theta))))
+```
+
+- Ridge ($\theta_{ridge}$) occurs when the inner problem changes between uni-modal and bi-modal.
+- In such 'transition points' the inner Hessian is singular $\implies$ Laplace approximation = $\infty$.
+- Outer problem is rewarded by moving into these bad regions!
+
+## Ridge correction method
+
+We'll motivate our method for the class of latent Gaussian models. The random effects then follow a multivariate Gaussian distribution with density $p_{\theta}(u)$. Data are conditionally independent given $u$ with likelihood $d_i(u,\theta)=Prob(obs_i|u, \theta)$. The marginal likelihood is given by
+
+\[
+L(\theta) = \int p_{\theta}(u)d_1(u,\theta)\times \ldots \times d_n(u,\theta)\:du
+\]
+
+but for simplicity of notation we'll drop the $\theta$ dependency.
+There's a limitation on how much the marginal likelihood can change by adding a single data 'term' because **data likelihoods are bounded**:
+
+\[
+L \leq \|d_1\|_{\infty} \int p(u)d_2(u)\times \ldots \times d_n(u)\:du
+\]
+
+Can we repeat this argument when the true integral is replaced by its the Laplace approximation? Recall that the Laplace approximation taylor expands the log integrand around the joint mode
+  \[\hat u = \arg \max_u p(u)d_1(u)\times \ldots \times d_n(u)\]
+  \[H(\hat u) = H_p + H_1 + \ldots + H_n\]
+
+The Laplace approximation can then be written
+\[
+L_{LA} = \int p(u) \tilde d_1(u)\times \ldots \times \tilde d_n(u)\:du
+\]
+
+where
+
+\[\tilde d_i(u) = d_i(\hat u) \exp\left(-\frac{1}{2}(u-\hat u)^T H_i (u-\hat u)\right)\]
+
+The Laplace approximation has effectively replaced each data likelihood $d_i$ by an off-mode approximation $\tilde d_i$. Unlike the true $d_i$, which is always bounded, we note that $\tilde d_i(u)$ is bounded if and only if $H_i$ is positive definite.
+We therefore propose to force *all* approximating data likelihoods to be bounded by forcing *all* data terms to be positive definite.
+That effectively changes $H$ in the normal Laplace approximation
+
+\[|H|^{-\frac{1}{2}}\exp(-f(\hat u))\]
+
+from
+
+\[H=H_p+H_1+...+H_n\]
+
+to
+
+\[\bar H=H_p+H_1^+ +...+H_n^+\]
+
+where $X^+ := \frac{1}{2}(abs(X)+X)$ i.e. the positive part (spectral positive part in the multivariate case). Note that our notation hides the fact that the each individial data term usually links to just a few random effects. The spectral positive part is then a computationally cheap operation.
+
+The proposed 'ridge correction'
+
+\[|\bar H|^{-\frac{1}{2}}\exp(-f(\hat u))\]
+
+is a lower bound of the normal Laplace (because $\bar H \geq H$ in a spectral sense).
+
+- Interpretation: Each data term contributes with curvature (information) in some directions and 'noisy' (zero or negative) curvature in other directions. Only keep positive curvature.
+
+- The Gaussian process Hessian is a lower bound information $\bar H \geq H_p$ preventing singularities.
+
+- If data terms are already positive definite, the correction does nothing.
+
+### Ridge correction in RTMB
+
+To enable the ridge correction method in RTMB one must
+
+1. Mark terms that might need correction (use `RCTerm` function). Terms that are known to be positive definite, such as the Gaussian process likelihood, never need to be marked.
+2. Activiate correction using the `ridge.correct=TRUE` option to `RTMB::MakeADFun`.
+
+```{r}
+RCTerm <- RTMB:::Term ## Function to mark term (FIXME: Not yet exported)
+```
+
+### Toy example revisted
+
+```{r, ridge, fig.cap="Negative log Laplace Approximation (black) and correction (red). True parameter ($\\theta=1$) estimated using normal Laplace ($\\hat\\theta_{LA}=2.938361$) and corrected Laplace ($\\hat\\theta_{COR}=1.154505$)."}
+f <- function(parms) {
+  getAll(parms)
+  -dnorm(u, log=TRUE) -
+    sum(RCTerm(dnorm(x,u^2,theta,log=TRUE))) ## <==== Mark term for correction
+}
+obj2 <- MakeADFun(f, parms, random="u", random.start=1,
+                  ridge.correct=TRUE)        ## <==== Enable correction
+plot(Vectorize(obj$fn), .4, 10, log="x",
+     xlab=expression(theta),
+     ylab=expression(-log(LA(theta))))
+plot(Vectorize(obj2$fn), .4, 10, add=TRUE, col="red")
+```
+
+## A fish size distribution example
+
+### Model definition
+
+- Population size distribution for age $a$ follows a $N(g a, (\sigma a)^2)$
+
+- Age aggregated size distribution under constant mortality $z$ :
+  \[\sum_{a=1}^{n_{age}} e^{-z a}\frac{1}{\sigma a}\phi\left(\frac{s-g a}{\sigma a}\right)\]
+
+- Haul samples ($i$) are random log-normal mixtures of ages:
+  \[\sum_{a=1}^{n_{age}} W_{i,a} e^{-z a}\frac{1}{\sigma a}\phi\left(\frac{s-g a}{\sigma a}\right)\]
+  \[W_{i,a} \sim LN(\mu_W,\sigma_W)\]
+
+- With added Poisson noise.
+
+- Parameters used for simulation
+
+| g | $\sigma$ | z | $\mu_W$ | $\sigma_W$ |
+|---|----------|---|---------|------------|
+| 15| 4        | 1 | 2       | 2          |
+
+- Plenty of data: 100 hauls and 100 size groups!
+
+- $4\:ages\:\times\:100\:hauls\:=\:400$ random effects.
+
+### Implementation
+
+```{r}
+nage <- 4
+nsize <- 100
+nhaul <- 100
+data <- list(sizegrid=1:nsize,
+             agegrid=1:nage,
+             N=matrix(0,nsize,nhaul))
+parameters <- list(g=15,              ## Growth rate
+                   z=1,               ## Total mortality
+                   logsdrate=log(4),  ## sd = sdrate * dt
+                   meanw=2,           ## Mean of log weights
+                   logsdw=log(2),     ## SD of log weights
+                   logW=matrix(0,nage,nhaul)
+                   )
+## Size-at-age distribution
+pla <- function(sizegrid, age, g, z, sdrate) {
+  mu <- g * age
+  sd <- sdrate * age
+  exp(-z*age) * dnorm(sizegrid,mu,sd)
+}
+## Negative log likelihood
+func <- function(parms) {
+  getAll(data, parms)
+  N <- OBS(N)
+  sdrate <- exp(logsdrate)
+  sdw <- exp(logsdw)
+  res <- 0
+  res <- res - sum(dnorm(logW, meanw, sdw, TRUE))
+  P <- AD(matrix(0, nsize, nage))
+  for (i in 1:nage) {
+    P[,i] <- pla(sizegrid, agegrid[i], g, z, sdrate)
+  }
+  W <- exp(logW)
+  F <- P %*% W
+  REPORT(P)
+  REPORT(W)
+  REPORT(F)
+  res <- res - sum(RCTerm(dpois(N, F, TRUE)))
+  res
+}
+## Override N by simulation
+set.seed(123)
+data$N <- MakeADFun(func,parameters,random="logW")$simulate()$N
+```
+
+**Fit using normal LA**
+
+```{r}
+obj <- MakeADFun(func, parameters, random="logW")
+start <- obj$par * 1.4
+system.time(opt <- suppressWarnings(nlminb(start, obj$fn, obj$gr)))
+opt$message
+```
+
+**Fit using ridge corrected LA**
+    
+```{r}
+obj2 <- MakeADFun(func, parameters, random="logW", ridge.correct=TRUE)
+system.time(opt2 <- nlminb(start, obj2$fn, obj2$gr))
+opt2$message
+```
+
+### Compare likelihood profiles
+
+The likelihood profiles show why the optimizer struggles with the normal LA. It appears highly erratic. By contrast, the ridge correction appears smooth although we know that it's only *piecewise* differentiable due to the use of the spectral `posfun()`.
+
+```r
+## Takes a while...
+prof <- TMB::tmbprofile(obj,
+                        1,
+                        adaptive=FALSE,
+                        h=5e-3,
+                        maxit=40,
+                        ytol=Inf)
+## Takes a while...
+prof2 <- TMB::tmbprofile(obj2,
+                         1,
+                         adaptive=FALSE,
+                         h=5e-3,
+                         maxit=40,
+                         ytol=Inf)
+```
+
+```{r,echo=FALSE}
+prof <- structure(list(g = c(14.655211371092, 14.660211371092, 14.665211371092, 
+14.670211371092, 14.675211371092, 14.680211371092, 14.685211371092, 
+14.690211371092, 14.695211371092, 14.700211371092, 14.705211371092, 
+14.710211371092, 14.715211371092, 14.720211371092, 14.725211371092, 
+14.730211371092, 14.735211371092, 14.740211371092, 14.745211371092, 
+14.750211371092, 14.755211371092, 14.760211371092, 14.765211371092, 
+14.770211371092, 14.775211371092, 14.780211371092, 14.785211371092, 
+14.790211371092, 14.795211371092, 14.800211371092, 14.805211371092, 
+14.810211371092, 14.815211371092, 14.820211371092, 14.825211371092, 
+14.830211371092, 14.835211371092, 14.840211371092, 14.845211371092, 
+14.850211371092, 14.855211371092, 14.855211371092, 14.860211371092, 
+14.865211371092, 14.870211371092, 14.875211371092, 14.880211371092, 
+14.885211371092, 14.890211371092, 14.895211371092, 14.900211371092, 
+14.905211371092, 14.910211371092, 14.915211371092, 14.920211371092, 
+14.925211371092, 14.930211371092, 14.935211371092, 14.940211371092, 
+14.945211371092, 14.950211371092, 14.955211371092, 14.960211371092, 
+14.965211371092, 14.970211371092, 14.975211371092, 14.980211371092, 
+14.985211371092, 14.990211371092, 14.995211371092, 15.000211371092, 
+15.005211371092, 15.010211371092, 15.015211371092, 15.020211371092, 
+15.025211371092, 15.030211371092, 15.035211371092, 15.040211371092, 
+15.045211371092, 15.050211371092, 15.055211371092), value = c(3176.48931007018, 
+3175.32678268729, 3175.62830829221, 3175.568841734, 3175.43555677519, 
+3175.53861907504, 3175.2653648695, 3175.1150580903, 3174.62556091919, 
+3174.58979811598, 3174.67868411441, 3174.21609635151, 3174.26462062618, 
+3173.37310882687, 3174.08536610332, 3173.87796847526, 3173.74909590306, 
+3173.48989656161, 3173.31248016021, 3173.44571346757, 3173.37356259965, 
+3172.88567517134, 3172.83140975471, 3172.4520386508, 3171.38804325256, 
+3172.30247593311, 3172.15962119617, 3171.7913724478, 3172.43026246182, 
+3170.93718571951, 3172.38240332678, 3172.11973685476, 3172.22544437638, 
+3171.89502838092, 3171.99893457116, 3171.91156078932, 3171.88093977929, 
+3171.88764036471, 3171.82095237271, 3171.98272780064, 3172.08837563886, 
+3172.08837563886, 3171.68061873002, 3171.29540193201, 3171.86286465312, 
+3171.96278827353, 3171.99916749264, 3172.43542146984, 3172.32944545773, 
+3171.93970729938, 3172.38531354599, 3172.67455887551, 3172.04181522063, 
+3172.70744405311, 3172.74840022608, 3172.83302020389, 3172.5931616471, 
+3172.93157127785, 3171.7456729885, 3172.71518834336, 3173.34975855641, 
+3173.18419475935, 3173.02640676786, 3173.48258818775, 3173.46681186313, 
+3173.36700450525, 3173.22531962895, 3173.67830158504, 3174.10361752229, 
+3173.25219243759, 3174.13448011759, 3174.46784342416, 3174.60647197081, 
+3174.56834144906, 3174.40148883501, 3174.78836291573, 3175.29618969198, 
+3175.29262893105, 3175.06849717526, 3175.66564101304, 3175.91803484583, 
+3173.32596098152)), row.names = c(82L, 81L, 80L, 79L, 78L, 77L, 
+76L, 75L, 74L, 73L, 72L, 71L, 70L, 69L, 68L, 67L, 66L, 65L, 64L, 
+63L, 62L, 61L, 60L, 59L, 58L, 57L, 56L, 55L, 54L, 53L, 52L, 51L, 
+50L, 49L, 48L, 47L, 46L, 45L, 44L, 43L, 1L, 42L, 2L, 3L, 4L, 
+5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L, 15L, 16L, 17L, 18L, 
+19L, 20L, 21L, 22L, 23L, 24L, 25L, 26L, 27L, 28L, 29L, 30L, 31L, 
+32L, 33L, 34L, 35L, 36L, 37L, 38L, 39L, 40L, 41L), class = c("tmbprofile", 
+                                                             "data.frame"))
+prof2 <- structure(list(g = c(14.7401312393329, 14.7451312393329, 14.7501312393329, 
+14.7551312393329, 14.7601312393329, 14.7651312393329, 14.7701312393329, 
+14.7751312393329, 14.7801312393329, 14.7851312393329, 14.7901312393329, 
+14.7951312393329, 14.8001312393329, 14.8051312393329, 14.8101312393329, 
+14.8151312393329, 14.8201312393329, 14.8251312393329, 14.8301312393329, 
+14.8351312393329, 14.8401312393329, 14.8451312393329, 14.8501312393329, 
+14.8551312393329, 14.8601312393329, 14.8651312393329, 14.8701312393329, 
+14.8751312393329, 14.8801312393329, 14.8851312393329, 14.8901312393329, 
+14.8951312393329, 14.9001312393329, 14.9051312393329, 14.9101312393329, 
+14.9151312393329, 14.9201312393329, 14.9251312393329, 14.9301312393329, 
+14.9351312393329, 14.9401312393329, 14.9401312393329, 14.9451312393329, 
+14.9501312393329, 14.9551312393329, 14.9601312393329, 14.9651312393329, 
+14.9701312393329, 14.9751312393329, 14.9801312393329, 14.9851312393329, 
+14.9901312393329, 14.9951312393329, 15.0001312393329, 15.0051312393329, 
+15.0101312393329, 15.0151312393329, 15.0201312393329, 15.0251312393329, 
+15.0301312393329, 15.0351312393329, 15.0401312393329, 15.0451312393329, 
+15.0501312393329, 15.0551312393329, 15.0601312393329, 15.0651312393329, 
+15.0701312393329, 15.0751312393329, 15.0801312393329, 15.0851312393329, 
+15.0901312393329, 15.0951312393329, 15.1001312393329, 15.1051312393329, 
+15.1101312393329, 15.1151312393329, 15.1201312393329, 15.1251312393329, 
+15.1301312393329, 15.1351312393329, 15.1401312393329), value = c(3224.59925651226, 
+3224.47493025305, 3224.35390088533, 3224.23614782526, 3224.12166521251, 
+3224.01044714255, 3223.90252002895, 3223.79784748271, 3223.69645756822, 
+3223.59834043709, 3223.50343775012, 3223.41173620836, 3223.32322175915, 
+3223.23788076502, 3223.15569911423, 3223.07666311973, 3223.00075982762, 
+3222.92797745901, 3222.85830548098, 3222.79173584663, 3222.72825997229, 
+3222.66787145811, 3222.61056540321, 3222.55639393576, 3222.50531035587, 
+3222.45730829924, 3222.41240695663, 3222.37060462083, 3222.33188036995, 
+3222.29626216247, 3222.26372394336, 3222.23427124937, 3222.20790871885, 
+3222.18463311953, 3222.16444698325, 3222.14737835732, 3222.13342532247, 
+3222.12256905097, 3222.11481200989, 3222.11015622596, 3222.10860363538, 
+3222.10860363538, 3222.11016141138, 3222.11482726448, 3222.12260237776, 
+3222.13348727363, 3222.14748320738, 3222.16459118952, 3222.18481182088, 
+3222.20814599546, 3222.23459392135, 3222.264155974, 3222.2968322254, 
+3222.33262211012, 3222.37152573816, 3222.41354268664, 3222.45867580277, 
+3222.50692527482, 3222.55828626314, 3222.61275866932, 3222.67036030474, 
+3222.73109583088, 3222.794934935, 3222.861874993, 3222.93191372786, 
+3223.00504848595, 3223.08127627385, 3223.16061344456, 3223.24306853553, 
+3223.32861892379, 3223.41724752976, 3223.50895016932, 3223.60372299958, 
+3223.70155990964, 3223.8024595639, 3223.90641590459, 3224.01341907827, 
+3224.12346164358, 3224.23653623833, 3224.3526348991, 3224.47174898173, 
+3224.59386939447)), row.names = c(82L, 81L, 80L, 79L, 78L, 77L, 
+76L, 75L, 74L, 73L, 72L, 71L, 70L, 69L, 68L, 67L, 66L, 65L, 64L, 
+63L, 62L, 61L, 60L, 59L, 58L, 57L, 56L, 55L, 54L, 53L, 52L, 51L, 
+50L, 49L, 48L, 47L, 46L, 45L, 44L, 43L, 1L, 42L, 2L, 3L, 4L, 
+5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L, 15L, 16L, 17L, 18L, 
+19L, 20L, 21L, 22L, 23L, 24L, 25L, 26L, 27L, 28L, 29L, 30L, 31L, 
+32L, 33L, 34L, 35L, 36L, 37L, 38L, 39L, 40L, 41L), class = c("tmbprofile", 
+"data.frame"))
+```
+
+```{r}
+plot(prof)
+plot(prof2)
+```
+
+## Conclusion
+
+The Laplace approximation normally works well for moderate to large sample sizes. When used for latent Gaussian random effect models, we normally rely on the process term to handle directions without a data signal (e.g. missing data in a mixed effects model). However, 'negative curvature' in the data terms can break this intuition and cause ridges in the approximate marginal likelihood function.
+We've proposed a simple method to get rid of the ridges. We call the method a 'correction' because it improves the Laplace approximation in the problematic regions. However, it's important to note that the resulting approximation may still be poor. For instance, if you have only one observation per random effect, the Laplace approximation is likely to be inaccurate with or without ridge correction! It's always adviced to use the method with caution, i.e. assess the applicability with a simulation study.
+The ridge correction method adds an extra computational cost. An eigen decompostion of each marked data term Hessian is required. This is usually cheap and the added smoothness might outweigh this extra cost. For the example there were $10^4$ data terms with Hessian dimension 4.
