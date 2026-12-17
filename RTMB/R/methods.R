@@ -739,6 +739,30 @@ setMethod("pnorm",
 ## Discrete AD methods
 ################################################################################
 
+## Elementwise min/max (f) of 'args', at least one of which is an advector
+pminmax <- function(f, args, na.rm) {
+    if (na.rm) stop("'na.rm = TRUE' is not supported for AD types")
+    if (any(lengths(args) == 0)) return (advector(numeric(0)))
+    ans <- Reduce(function(x, y) mapply(f, x, y), args)
+    ## As base: keep attributes of first argument
+    mostattributes(ans) <- attributes(args[[1]])
+    ans
+}
+##' @describeIn ADvector Equivalent of \link[base]{pmin}, except that `na.rm=TRUE` is not supported for AD types.
+setMethod("pmin", "ANY", function(..., na.rm = FALSE) {
+    args <- list(...)
+    ad.case <- any(vapply(args, inherits, FALSE, "advector"))
+    if (ad.case) pminmax(min, args, na.rm)
+    else base::pmin(..., na.rm = na.rm)
+})
+##' @describeIn ADvector Equivalent of \link[base]{pmax}, except that `na.rm=TRUE` is not supported for AD types.
+setMethod("pmax", "ANY", function(..., na.rm = FALSE) {
+    args <- list(...)
+    ad.case <- any(vapply(args, inherits, FALSE, "advector"))
+    if (ad.case) pminmax(max, args, na.rm)
+    else base::pmax(..., na.rm = na.rm)
+})
+
 ##' @describeIn ADvector Taped sorting of an AD vector
 ##' @examples MakeTape(sort, numeric(3))
 setMethod("sort", "advector", function(x) sort_ad(x))

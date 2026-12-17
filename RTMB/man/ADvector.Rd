@@ -31,6 +31,8 @@
 \alias{print.advector}
 \alias{ifelse,num,ad,ad-method}
 \alias{ifelse,num,num,num-method}
+\alias{pmin,ANY-method}
+\alias{pmax,ANY-method}
 \alias{sort,advector-method}
 \alias{order,missing,missing,missing-method}
 \alias{[,advector,advector,ANY,ANY-method}
@@ -94,6 +96,10 @@ advector(x)
 \S4method{ifelse}{num,ad,ad}(test, yes, no)
 
 \S4method{ifelse}{num,num,num}(test, yes, no)
+
+\S4method{pmin}{ANY}(..., na.rm = FALSE)
+
+\S4method{pmax}{ANY}(..., na.rm = FALSE)
 
 \S4method{sort}{advector}(x)
 
@@ -233,6 +239,10 @@ re-used for AD vectors.
 \item \code{ifelse(test = num, yes = ad, no = ad)}: Equivalent of \link[base]{ifelse}
 
 \item \code{ifelse(test = num, yes = num, no = num)}: Default method
+
+\item \code{pmin(ANY)}: Equivalent of \link[base]{pmin}, except that \code{na.rm=TRUE} is not supported for AD types.
+
+\item \code{pmax(ANY)}: Equivalent of \link[base]{pmax}, except that \code{na.rm=TRUE} is not supported for AD types.
 
 \item \code{sort(advector)}: Taped sorting of an AD vector
 
