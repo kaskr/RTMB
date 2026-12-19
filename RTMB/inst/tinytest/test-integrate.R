@@ -136,3 +136,29 @@ if (at_home()) {
   system.time( fit <- nlminb(obj$par, obj$fn, obj$gr) )
   expect_true( abs(fit$objective - 1814.28886426115) < 1e-6, info="glmm adaptive final value")
 }
+
+## Test Hessian of Vectorized integrate (GH issue 106)
+integrand <- function(t, x, la) exp(-t * t * exp(la) / 2) * pnorm(x * t + 0.5)
+g <- function(x, la) integrate(integrand, -Inf, Inf, x = x, la = la)$value
+xs <- seq(-1, 1, length = 5)
+nll <- function(p) {
+  getAll(p)
+  v <- xs * th + re
+  s <- if (use_vectorize) sum(log(Vectorize(g)(v, la))) else sum(sapply(seq_along(v), function(i) log(g(v[i], la))))
+  -s + sum(re * re) / 2
+}
+p <- list(th = 0.3, la = 0.1, re = rep(0.1, 2))
+
+H <- structure(c(0.43668432451661, -0.138202079154656, -0.069039186677853, 
+-0.021151377442619, -0.138202079154656, 0.0249418399758792, -0.0456507168963873, 
+-0.0386885259060024, -0.069039186677853, -0.0456507168963873, 
+1.55572958617519, 0, -0.021151377442619, -0.0386885259060023, 
+0, 1.4145192558424), dim = c(4L, 4L))
+
+use_vectorize <- TRUE
+obj <- MakeADFun(nll, p, silent = TRUE)
+expect_equal(obj$he(), H, tol=1e-4, info="Hessian Vectorize integrate")
+
+use_vectorize <- TRUE
+obj <- MakeADFun(nll, p, random = "re", silent = TRUE)
+expect_equal(obj$fn()[1], -3.91011391421412, tol=1e-4)
